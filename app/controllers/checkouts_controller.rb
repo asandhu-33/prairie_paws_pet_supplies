@@ -122,7 +122,7 @@ class CheckoutsController < ApplicationController
     end
   end
 
-def resolve_selected_province
+  def resolve_selected_province
     province_id = params[:province_id].presence || params.dig(:checkout, :province_id).presence
     if province_id
       Province.find_by(id: province_id)
