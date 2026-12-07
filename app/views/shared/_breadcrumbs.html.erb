@@ -1,0 +1,15 @@
+<% crumbs = location_breadcrumbs %>
+<% if crumbs.present? %>
+  <nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb mb-0">
+      <% crumbs.each_with_index do |crumb, index| %>
+        <% is_last = index == crumbs.length - 1 %>
+        <% if is_last || crumb[:path].blank? %>
+          <li class="breadcrumb-item active" aria-current="page"><%= crumb[:label] %></li>
+        <% else %>
+          <li class="breadcrumb-item"><%= link_to crumb[:label], crumb[:path] %></li>
+        <% end %>
+      <% end %>
+    </ol>
+  </nav>
+<% end %>
