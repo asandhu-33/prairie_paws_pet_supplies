@@ -27,7 +27,8 @@ class ProductsController < ApplicationController
     end
 
     if params[:category_id].present?
-      @products = @products.where(category_id: params[:category_id])
+      @selected_category = Category.find_by(id: params[:category_id])
+      @products = @products.where(category_id: params[:category_id]) if @selected_category
     end
 
     if params[:q].present?
