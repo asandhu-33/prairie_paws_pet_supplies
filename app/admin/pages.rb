@@ -30,9 +30,14 @@ ActiveAdmin.register Page do
 
   form do |f|
     f.inputs "Page Details" do
-      f.input :slug, input_html: { readonly: f.object.persisted? }
+      f.input :slug,
+              input_html: { readonly: f.object.persisted? },
+              hint: "Used in public URLs (e.g. 'about' -> /about, 'contact' -> /contact); locked after creation."
       f.input :title
-      f.input :body, as: :text, input_html: { rows: 10 }
+      f.input :body,
+              as: :text,
+              input_html: { rows: 10 },
+              hint: "Plain text with line breaks formatted automatically on the public page."
     end
     f.actions
   end
