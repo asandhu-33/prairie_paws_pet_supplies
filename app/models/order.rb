@@ -6,7 +6,15 @@ class Order < ApplicationRecord
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
 
+  validates :order_number, presence: true, uniqueness: true
   validates :status, presence: true, inclusion: { in: STATUSES }
+  validates :shipping_address, :shipping_city, :shipping_postal_code, :shipping_province, presence: true
+  validates :subtotal, :tax_total, :total,
+            presence: true,
+            numericality: { greater_than_or_equal_to: 0 }
+  validates :gst_rate, :pst_rate, :hst_rate, :gst_amount, :pst_amount, :hst_amount,
+            presence: true,
+            numericality: { greater_than_or_equal_to: 0 }
 
   # Computes tax breakdown and totals from a subtotal and Province record.
   # Supports rates stored either as decimals (e.g., 0.05) or percentages (e.g., 5.0).
