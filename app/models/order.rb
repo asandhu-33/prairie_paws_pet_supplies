@@ -1,10 +1,12 @@
 class Order < ApplicationRecord
+  STATUSES = %w[new paid shipped].freeze
+
   belongs_to :user
   belongs_to :province
   has_many :order_items, dependent: :destroy
   has_many :products, through: :order_items
 
-  validates :status, presence: true
+  validates :status, presence: true, inclusion: { in: STATUSES }
 
   # Computes tax breakdown and totals from a subtotal and Province record.
   # Supports rates stored either as decimals (e.g., 0.05) or percentages (e.g., 5.0).
@@ -41,7 +43,7 @@ class Order < ApplicationRecord
 
   def self.ransackable_attributes(_auth_object = nil)
     %w[
-      id user_id province_id order_number status
+      id user_id province_id order_number status stripe_payment_id
       shipping_address shipping_city shipping_postal_code shipping_province
       subtotal gst_rate pst_rate hst_rate
       gst_amount pst_amount hst_amount tax_total total

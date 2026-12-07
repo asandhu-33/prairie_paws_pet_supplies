@@ -14,7 +14,11 @@ Rails.application.routes.draw do
     delete "clear", to: "carts#clear", as: :clear
   end
 
-  resource :checkout, only: %i[show create]
+  resource :checkout, only: %i[show create] do
+    get :success
+    get :cancel
+  end
+
   resources :orders, only: %i[index show]
 
   get "/about", to: "pages#show", defaults: { slug: "about" }, as: :about

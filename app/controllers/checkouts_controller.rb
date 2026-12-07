@@ -1,6 +1,6 @@
 class CheckoutsController < ApplicationController
   before_action :authenticate_user!
-  before_action :ensure_cart_not_empty
+  before_action :ensure_cart_not_empty, only: %i[show create]
 
   def show
     @provinces = Province.order(:name)
@@ -42,6 +42,8 @@ class CheckoutsController < ApplicationController
       province_id: province.id
     }
 
+    order = nil
+
     ActiveRecord::Base.transaction do
       current_user.update!(
         name: @customer_details[:name],
@@ -54,7 +56,7 @@ class CheckoutsController < ApplicationController
       order = current_user.orders.create!(
         province: province,
         order_number: generate_order_number,
-        status: "Confirmed",
+        status: "new",
         shipping_address: @customer_details[:address],
         shipping_city: @customer_details[:city],
         shipping_postal_code: @customer_details[:postal_code],
@@ -85,14 +87,72 @@ class CheckoutsController < ApplicationController
           product.update!(stock: updated_stock)
         end
       end
-
-      session[:cart] = {}
-      redirect_to root_path, notice: "Order ##{order.order_number} placed! Your address and order details have been saved."
     end
+
+    amount_in_cents = (order.total.to_d * 100).round
+
+    session = Stripe::Checkout::Session.create(
+      mode: "payment",
+      customer_email: current_user.email,
+      line_items: [
+        {
+          price_data: {
+            currency: "cad",
+            product_data: {
+              name: "Prairie Paws Order ##{order.order_number}"
+            },
+            unit_amount: amount_in_cents
+          },
+          quantity: 1
+        }
+      ],
+      metadata: {
+        order_id: order.id
+      },
+      success_url: "#{success_checkout_url}?session_id={CHECKOUT_SESSION_ID}",
+      cancel_url: "#{cancel_checkout_url}?order_id=#{order.id}"
+    )
+
+    redirect_to session.url, allow_other_host: true
   rescue ActiveRecord::RecordInvalid => e
     @invoice = Order.calculate_invoice(@subtotal, @selected_province)
     flash.now[:alert] = "Could not complete checkout: #{e.record.errors.full_messages.to_sentence}"
     render :show, status: :unprocessable_entity
+  rescue Stripe::StripeError => e
+    @invoice = Order.calculate_invoice(@subtotal, @selected_province)
+    flash.now[:alert] = "Payment service error: #{e.message}"
+    render :show, status: :unprocessable_entity
+  end
+
+  def success
+    session_id = params[:session_id].presence
+    if session_id.blank?
+      redirect_to cart_path, alert: "Missing payment session information."
+      return
+    end
+
+    checkout_session = Stripe::Checkout::Session.retrieve(session_id)
+    order = current_user.orders.find_by(id: checkout_session.metadata&.[]("order_id"))
+
+    if order.nil?
+      redirect_to orders_path, alert: "Order could not be matched to this payment."
+      return
+    end
+
+    if checkout_session.payment_status == "paid"
+      payment_ref = checkout_session.payment_intent.presence || checkout_session.id
+      order.update!(status: "paid", stripe_payment_id: payment_ref)
+      session[:cart] = {}
+      redirect_to order_path(order), notice: "Payment confirmed! Order ##{order.order_number} is now paid."
+    else
+      redirect_to checkout_path, alert: "Payment was not completed yet."
+    end
+  rescue Stripe::StripeError => e
+    redirect_to checkout_path, alert: "Could not verify payment with Stripe: #{e.message}"
+  end
+
+  def cancel
+    redirect_to checkout_path, alert: "Payment was cancelled. Your order remains unpaid with status 'new'."
   end
 
   private

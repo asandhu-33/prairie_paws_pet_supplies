@@ -11,6 +11,7 @@ ActiveAdmin.register Order do
 
   filter :order_number
   filter :status
+  filter :stripe_payment_id
   filter :user
   filter :province
   filter :shipping_province
@@ -40,6 +41,7 @@ ActiveAdmin.register Order do
       end
     end
     column :status
+    column :stripe_payment_id
     column :shipping_province
     column :subtotal do |order|
       number_to_currency(order.subtotal || 0)
@@ -64,6 +66,7 @@ ActiveAdmin.register Order do
         end
       end
       row :status
+      row :stripe_payment_id
       row :shipping_address
       row :shipping_city
       row :shipping_postal_code
@@ -107,7 +110,7 @@ ActiveAdmin.register Order do
 
   form do |f|
     f.inputs "Order Status" do
-      f.input :status
+      f.input :status, as: :select, collection: Order::STATUSES, include_blank: false
     end
     f.actions
   end
