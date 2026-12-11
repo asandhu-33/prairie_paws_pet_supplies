@@ -1,3 +1,0 @@
-one:
-  email: admin11@gmail.com
-  encrypted_password: <%= AdminUser.new.send(:password_digest, 'password') %>
