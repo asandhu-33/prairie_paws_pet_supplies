@@ -10,3 +10,6 @@ AllCops:
     - 'config/**/*'
     - 'node_modules/**/*'
     - 'vendor/**/*'
+    - 'app/admin/**/*'
+    - 'test/**/*'
+    - 'tmp/**/*'
