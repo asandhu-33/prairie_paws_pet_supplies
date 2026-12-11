@@ -46,7 +46,7 @@ class ProductsController < ApplicationController
     if @products.respond_to?(:page)
       @products = @products.page(params[:page]).per(PER_PAGE)
     else
-      @page = [params[:page].to_i, 1].max
+      @page = [ params[:page].to_i, 1 ].max
       @total_pages = (@products.count.to_f / PER_PAGE).ceil
       @products = @products.limit(PER_PAGE).offset((@page - 1) * PER_PAGE)
     end

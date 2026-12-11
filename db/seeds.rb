@@ -51,7 +51,7 @@ end
 
 # 4. Seed dog and cat products from the CSV dataset
 csv_path = Rails.root.join("db/data/products.csv")
-fallback_categories = ["Dogs", "Cats"]
+fallback_categories = [ "Dogs", "Cats" ]
 seeded_count = 0
 
 dog_keywords = /\b(dog|dogs|puppy|puppies|canine|pooch)\b/i
@@ -73,11 +73,11 @@ CSV.foreach(csv_path, headers: true) do |row|
   # Match product to Dogs or Cats category based on keywords
   cat_name = if combined_text.match?(dog_keywords) && !combined_text.match?(cat_keywords)
                "Dogs"
-             elsif combined_text.match?(cat_keywords) && !combined_text.match?(dog_keywords)
+  elsif combined_text.match?(cat_keywords) && !combined_text.match?(dog_keywords)
                "Cats"
-             elsif combined_text.match?(dog_keywords) || combined_text.match?(cat_keywords)
+  elsif combined_text.match?(dog_keywords) || combined_text.match?(cat_keywords)
                fallback_categories[seeded_count % 2]
-             end
+  end
 
   next if cat_name.nil?
 

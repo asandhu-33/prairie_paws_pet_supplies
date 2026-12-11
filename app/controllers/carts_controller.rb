@@ -38,7 +38,7 @@ class CartsController < ApplicationController
 
     key = @product.id.to_s
     existing_qty = current_cart[key].to_i
-    new_qty = [existing_qty + requested_qty, max_qty].min
+    new_qty = [ existing_qty + requested_qty, max_qty ].min
 
     current_cart[key] = new_qty
 

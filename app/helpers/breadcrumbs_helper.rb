@@ -4,7 +4,7 @@ module BreadcrumbsHelper
   def location_breadcrumbs
     return [] if current_page?(root_path)
 
-    crumbs = [{ label: "Home", path: root_path }]
+    crumbs = [ { label: "Home", path: root_path } ]
 
     if controller_name == "products"
       case action_name

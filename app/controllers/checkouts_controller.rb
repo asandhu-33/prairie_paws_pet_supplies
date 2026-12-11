@@ -83,7 +83,7 @@ class CheckoutsController < ApplicationController
         )
 
         if product.stock.present?
-          updated_stock = [product.stock - qty, 0].max
+          updated_stock = [ product.stock - qty, 0 ].max
           product.update!(stock: updated_stock)
         end
       end
