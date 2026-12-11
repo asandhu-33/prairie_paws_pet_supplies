@@ -1,12 +1,16 @@
+# Handles checkout flow, tax calculation, order creation, and Stripe payments
 class CheckoutsController < ApplicationController
   before_action :authenticate_user!
   before_action :ensure_cart_not_empty, only: %i[show create]
 
+  # Display checkout form and calculated invoice
   def show
     @provinces = Province.order(:name)
     load_cart_items
     @selected_province = resolve_selected_province
     @invoice = Order.calculate_invoice(@subtotal, @selected_province)
+
+    # Pre-fill customer shipping details from current user profile
     @customer_details = {
       name: current_user.name,
       address: current_user.address,
@@ -16,6 +20,7 @@ class CheckoutsController < ApplicationController
     }
   end
 
+  # Create order, adjust stock, and redirect to Stripe Checkout
   def create
     @provinces = Province.order(:name)
     load_cart_items
@@ -23,6 +28,7 @@ class CheckoutsController < ApplicationController
     checkout_params = params.fetch(:checkout, {}).permit(:name, :address, :city, :postal_code, :province_id)
     province = Province.find_by(id: checkout_params[:province_id].presence || current_user.province_id)
 
+    # Require a valid province before computing taxes or creating an order
     unless province
       @selected_province = nil
       @invoice = Order.calculate_invoice(@subtotal, nil)
@@ -44,6 +50,7 @@ class CheckoutsController < ApplicationController
 
     order = nil
 
+    # Save user profile, order, line items, and stock updates together
     ActiveRecord::Base.transaction do
       current_user.update!(
         name: @customer_details[:name],
@@ -82,6 +89,7 @@ class CheckoutsController < ApplicationController
           unit_price: product.price
         )
 
+        # Decrement inventory without dropping below zero
         if product.stock.present?
           updated_stock = [ product.stock - qty, 0 ].max
           product.update!(stock: updated_stock)
@@ -89,8 +97,10 @@ class CheckoutsController < ApplicationController
       end
     end
 
+    # Convert order total to cents for Stripe
     amount_in_cents = (order.total.to_d * 100).round
 
+    # Create Stripe Checkout session
     session = Stripe::Checkout::Session.create(
       mode: "payment",
       customer_email: current_user.email,
@@ -124,6 +134,7 @@ class CheckoutsController < ApplicationController
     render :show, status: :unprocessable_entity
   end
 
+  # Verify Stripe payment and mark order as paid
   def success
     session_id = params[:session_id].presence
     if session_id.blank?
@@ -139,6 +150,7 @@ class CheckoutsController < ApplicationController
       return
     end
 
+    # Mark paid, clear session cart, and redirect to order summary
     if checkout_session.payment_status == "paid"
       payment_ref = checkout_session.payment_intent.presence || checkout_session.id
       order.update!(status: "paid", stripe_payment_id: payment_ref)
@@ -151,18 +163,21 @@ class CheckoutsController < ApplicationController
     redirect_to checkout_path, alert: "Could not verify payment with Stripe: #{e.message}"
   end
 
+  # Handle cancelled Stripe Checkout session
   def cancel
     redirect_to checkout_path, alert: "Payment was cancelled. Your order remains unpaid with status 'new'."
   end
 
   private
 
+  # Redirect back to cart if there are no items to check out
   def ensure_cart_not_empty
     return if current_cart.values.sum(&:to_i) > 0
 
     redirect_to cart_path, alert: "Your cart is empty. Add products before checking out."
   end
 
+  # Build cart item list and calculate subtotal from session cart
   def load_cart_items
     @cart_items = []
     @subtotal = BigDecimal("0")
@@ -182,6 +197,7 @@ class CheckoutsController < ApplicationController
     end
   end
 
+  # Pick province from params first, falling back to the user's saved province
   def resolve_selected_province
     province_id = params[:province_id].presence || params.dig(:checkout, :province_id).presence
     if province_id
@@ -191,6 +207,7 @@ class CheckoutsController < ApplicationController
     end
   end
 
+  # Generate a unique order number (e.g. PP-20261211-A1B2C3)
   def generate_order_number
     "PP-#{Time.current.strftime('%Y%m%d')}-#{SecureRandom.hex(3).upcase}"
   end
