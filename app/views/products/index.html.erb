@@ -1,9 +1,12 @@
+<!-- Main catalog container -->
 <div class="container">
+  <!-- Catalog header and filter reset -->
   <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
     <h1 class="h2 mb-0">Pet Supplies Catalog</h1>
     <%= link_to "Reset Filters", products_path, class: "btn btn-outline-secondary btn-sm" %>
   </div>
 
+  <!-- Quick filter buttons for all, sale, and recent products -->
   <div class="d-flex flex-wrap gap-2 mb-4">
     <%= link_to "All Products",
                 products_path(request.query_parameters.except("filter", "page")),
@@ -17,14 +20,17 @@
   </div>
 
   <% if @products.any? %>
+    <!-- Responsive product card grid -->
     <div class="row row-cols-1 row-cols-md-3 g-4">
       <% @products.each do |product| %>
         <div class="col">
           <div class="card h-100">
+            <!-- Render smaller :thumb variant for catalog cards -->
             <% if product.image.attached? %>
-              <%= image_tag product.image, class: "card-img-top", style: "height: 200px; object-fit: cover;", alt: product.name %>
+              <%= image_tag product.image.variant(:thumb), class: "card-img-top", style: "height: 200px; object-fit: cover;", alt: product.name %>
             <% end %>
             <div class="card-body d-flex flex-column">
+              <!-- Category and status badges -->
               <div class="d-flex flex-wrap gap-1 mb-2">
                 <span class="badge bg-secondary"><%= product.category.name %></span>
                 <% if product.on_sale? %>
@@ -46,6 +52,7 @@
       <% end %>
     </div>
 
+    <!-- Pagination controls -->
     <div class="mt-4 d-flex justify-content-center">
       <% if @products.respond_to?(:current_page) %>
         <%= paginate @products %>
@@ -62,6 +69,7 @@
       <% end %>
     </div>
   <% else %>
+    <!-- Empty state when no products match -->
     <div class="alert alert-info">No products matched your search or filter.</div>
   <% end %>
 </div>
